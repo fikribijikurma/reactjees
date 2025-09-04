@@ -1,8 +1,8 @@
 
 import React from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import HomePage from "./pages/Home/HomePage";
-import TodoPage from "./pages/Todo/TodoPage";
+import HomePage from "./pages/Home/HomePage.js";
+import TodoPage from "./pages/Todo/TodoPage.js";
 import "./App.css";
 
 function App() {

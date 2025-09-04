@@ -1,37 +1,49 @@
 // src/pages/TodoPage.js
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import TodoForm from "../../components/TodoForm.js";
 import TodoList from "../../components/TodoList.js";
+import SearchInput from "../../components/SearchInput.js";
 
 const TodoPage = () => {
   const [todos, setTodos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [editingTodoId, setEditingTodoId] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
-  const fetchTodos = () => {
-    fetch(`/api/todos`)
+  const fetchTodos = useCallback((searchQuery) => {
+    setLoading(true);
+    const url = searchQuery
+      ? `/api/todos?search=${encodeURIComponent(searchQuery)}`
+      : "/api/todos";
+
+    fetch(url)
       .then((response) => {
-        if (!response.ok) {
+        if (!response.ok)
           throw new Error(`HTTP error! status: ${response.status}`);
         return response.json();
       })
       .then((data) => {
         setTodos(data.todos);
-        setLoading(false);
+        setError(null);
       })
       .catch((err) => {
         setError(err.message);
-        setLoading(false);
-      });
-  };
-
-  useEffect(() => {
-    fetchTodos();
+        setTodos([]);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    const timerId = setTimeout(() => {
+      fetchTodos(searchTerm);
+    }, 500);
+    return () => clearTimeout(timerId);
+  }, [searchTerm, fetchTodos]);
+
   const handleAddTodo = (task) => {
-    fetch(`/api/todos`, {
+    fetch("/api/todos", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -40,10 +52,12 @@ const TodoPage = () => {
     })
       .then((response) => response.json())
       .then((data) => {
-        setTodos([
-          ...todos,
-          { id: data.id, task: data.task, completed: false },
-        ]);
+        if (data.task.toLowerCase().includes(searchTerm.toLowerCase())) {
+          setTodos([
+            ...todos,
+            { id: data.id, task: data.task, completed: false },
+          ]);
+        }
       })
       .catch((err) => console.error("Error adding todo:", err));
   };
@@ -90,40 +104,86 @@ const TodoPage = () => {
             todo.id === id ? { ...todo, task: newTask } : todo
           )
         );
+        setEditingTodoId(null);
       })
-      .catch((err) => console.error("Error updating task:", err));
+      .catch((err) => console.error("Error updating todo:", err));
   };
 
+  // --- Palet Warna Baru ---
+  const pageContainerStyle = {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    padding: "40px 20px",
+    backgroundColor: "#eef1f6", // Warna latar belakang baru
+    minHeight: "100vh",
+    fontFamily: "'Poppins', sans-serif",
+    color: "#4a5568", // Warna teks utama
+    boxSizing: "border-box",
+  };
+
+  const contentWrapperStyle = {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    width: "100%",
+    maxWidth: "600px",
+  };
+
+  const headingStyle = {
+    fontSize: "2.5em",
+    fontWeight: "800",
+    color: "#48bb78", // Warna judul baru
+    marginBottom: "20px",
+    textAlign: "center",
+  };
+
+  const loadingStyle = {
+    textAlign: "center",
+    color: "#48bb78", // Warna loading baru
+    fontSize: "1.5em",
+    marginTop: "50px",
+  };
+
+  const errorStyle = {
+    textAlign: "center",
+    color: "#ef4444", // Warna error
+    fontSize: "1.2em",
+    marginTop: "50px",
+  };
+  // -------------------------
+
   if (loading) {
-    return <div style={{ textAlign: "center" }}>Loading...</div>;
+    return (
+      <div style={pageContainerStyle}>
+        <div style={loadingStyle}>Memuat...</div>
+      </div>
+    );
   }
 
   if (error) {
     return (
-      <div style={{ textAlign: "center", color: "red" }}>Error: {error}</div>
+      <div style={pageContainerStyle}>
+        <div style={errorStyle}>Terjadi kesalahan: {error}</div>
+      </div>
     );
   }
 
   return (
-    <div
-      style={{
-        padding: "20px",
-        maxWidth: "800px",
-        margin: "0 auto",
-        fontFamily: "sans-serif",
-      }}
-    >
-      <header style={{ textAlign: "center" }}>
-        <h1>Aplikasi Todo List</h1>
+    <div style={pageContainerStyle}>
+      <div style={contentWrapperStyle}>
+        <h1 style={headingStyle}>Daftar Tugas Anda</h1>
+        <SearchInput searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
         <TodoForm onAddTodo={handleAddTodo} />
-        <h2>Daftar Tugas Anda</h2>
         <TodoList
           todos={todos}
           onToggleCompleted={handleToggleCompleted}
           onDeleteTodo={handleDeleteTodo}
           onUpdateTodo={handleUpdateTodo}
+          editingTodoId={editingTodoId}
+          onSetEditingTodoId={setEditingTodoId}
         />
-      </header>
+      </div>
     </div>
   );
 };

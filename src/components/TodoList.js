@@ -1,7 +1,7 @@
 // src/components/TodoList.js
 
 import React from "react";
-import TodoItem from "./TodoItem";
+import TodoItem from "./TodoItem.js";
 
 const TodoList = ({ todos, onToggleCompleted, onDeleteTodo, onUpdateTodo }) => {
   if (todos.length === 0) {
